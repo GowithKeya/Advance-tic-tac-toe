@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fading Tic-Tac-Toe</title>
+    <!-- Google Font 'Inter' -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- Basic Setup --- */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem;
+            box-sizing: border-box;
+        }
+
+        /* --- Main Container --- */
+        .game-container {
+            text-align: center;
+            background-color: #ffffff;
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: #2c3e50;
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+        }
+
+        /* --- Scoreboard --- */
+        .scoreboard-container {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        #x-score, #o-score {
+            font-size: 1.1rem;
+            font-weight: bold;
+            padding: 8px 16px;
+            border-radius: 8px;
+            background-color: #ecf0f1;
+            transition: transform 0.2s ease;
+        }
+
+        #x-score {
+            color: #3498db; /* Blue */
+            border: 2px solid #3498db;
+        }
+
+        #o-score {
+            color: #e74c3c; /* Red */
+            border: 2px solid #e74c3c;
+        }
+        
+        .score-update {
+            transform: scale(1.1);
+        }
+
+        /* --- Status Display --- */
+        #status-display {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #555;
+            min-height: 1.5em; /* Prevents layout shift */
+            margin-bottom: 1.5rem;
+            transition: color 0.3s ease;
+        }
+
+        /* --- Game Board --- */
+        #game-board {
+            display: grid;
+            /* Use clamp for responsive cells */
+            grid-template-columns: repeat(3, clamp(80px, 20vw, 110px));
+            grid-template-rows: repeat(3, clamp(80px, 20vw, 110px));
+            gap: 8px;
+            background-color: #7f8c8d; /* Grid line color */
+            border: 8px solid #7f8c8d;
+            border-radius: 12px;
+            overflow: hidden; /* Ensures cells stay rounded */
+        }
+
+        /* --- Cells --- */
+        .cell {
+            background-color: #ecf0f1;
+            border-radius: 8px; /* Rounded cells */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(2.5rem, 10vw, 4rem);
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            user-select: none; /* Prevents text selection */
+        }
+
+        .cell:hover {
+            background-color: #dfe6e9;
+        }
+
+        /* --- Player Marks --- */
+        .cell.X {
+            color: #3498db; /* Blue */
+        }
+
+        .cell.O {
+            color: #e74c3c; /* Red */
+        }
+
+        /* --- Winning Cells --- */
+        .cell.win {
+            background-color: #2ecc71; /* Green */
+            color: #ffffff;
+            animation: bounce 0.6s;
+        }
+
+        /* --- Reset Button --- */
+        #reset-button {
+            margin-top: 1.5rem;
+            padding: 12px 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            background-color: #f39c12; /* Orange */
+            color: #ffffff;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+            box-shadow: 0 4px 15px rgba(243, 156, 18, 0.3);
+        }
+
+        #reset-button:hover {
+            background-color: #e67e22;
+        }
+
+        #reset-button:active {
+            transform: scale(0.98);
+        }
+
+        /* --- Animations --- */
+        
+        /* Flash animation for removed piece */
+        .cell.fade-flash {
+            animation: fadeFlash 0.6s ease-out;
+        }
+        
+        @keyframes fadeFlash {
+            0% { background-color: #ecf0f1; }
+            50% { background-color: #ffcccc; transform: scale(0.9); }
+            100% { background-color: #ecf0f1; transform: scale(1); }
+        }
+
+        /* Bounce animation for winning cells */
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>Fading Tic-Tac-Toe</h1>
+
+        <!-- Scoreboard -->
+        <div class="scoreboard-container">
+            <div id="x-score">X Wins: 0</div>
+            <div id="o-score">O Wins: 0</div>
+        </div>
+
+        <p id="status-display">Player X's Turn</p>
+        
+        <!-- The Game Board -->
+        <div id="game-board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+        
+        <button id="reset-button">Reset Game</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Get DOM Elements ---
+            const statusDisplay = document.getElementById('status-display');
+            const gameBoard = document.getElementById('game-board');
+            const resetButton = document.getElementById('reset-button');
+            const cells = document.querySelectorAll('.cell');
+            const xScoreDisplay = document.getElementById('x-score');
+            const oScoreDisplay = document.getElementById('o-score');
+
+            // --- Game State Variables ---
+            let gameActive = true;
+            let currentPlayer = 'X';
+            // Board state for win-checking
+            let boardState = ['', '', '', '', '', '', '', '', ''];
+            // Total moves made *by each player*
+            let xMoveCount = 0;
+            let oMoveCount = 0;
+            // History to track move order *for each player*
+            // Stores objects: { cell: HTMLElement, index: number }
+            const xMoveHistory = [];
+            const oMoveHistory = [];
+            // Score tracking
+            let xWins = 0;
+            let oWins = 0;
+
+            // --- Constants ---
+            const winConditions = [
+                [0, 1, 2],
+                [3, 4, 5],
+                [6, 7, 8],
+                [0, 3, 6],
+                [1, 4, 7],
+                [2, 5, 8],
+                [0, 4, 8],
+                [2, 4, 6]
+            ];
+
+            // --- Main Game Functions ---
+
+            /**
+             * Handles a click on any cell.
+             * This is the core game logic.
+             */
+            function handleCellClick(event) {
+                const clickedCell = event.target;
+                const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
+
+                // If cell is already taken or game is over, do nothing
+                if (boardState[clickedCellIndex] !== '' || !gameActive) {
+                    return;
+                }
+
+                // 1. Process the move
+                processMove(clickedCell, clickedCellIndex);
+
+                // 2. Check for the "fading" mechanic
+                checkFadingMove();
+
+                // 3. Check for game end (Win or Draw)
+                if (!checkGameEnd()) {
+                    // 4. If game is not over, switch player
+                    switchPlayer();
+                }
+            }
+
+            /**
+             * Updates the board state and UI for a new move.
+             */
+            function processMove(cell, index) {
+                // moveCount++; // No longer needed
+                boardState[index] = currentPlayer;
+                cell.textContent = currentPlayer;
+                cell.classList.add(currentPlayer);
+                
+                // Add this move to the correct history and increment the correct counter
+                if (currentPlayer === 'X') {
+                    xMoveCount++;
+                    xMoveHistory.push({ cell: cell, index: index });
+                } else {
+                    oMoveCount++;
+                    oMoveHistory.push({ cell: cell, index: index });
+                }
+            }
+
+            /**
+             * Checks if the current move triggers a piece removal.
+             * This happens on the 4th, 8th, etc. move for *each player*.
+             */
+            function checkFadingMove() {
+                let oldestMove = null;
+
+                // Check if X just made their 4th, 8th, etc. move
+                if (currentPlayer === 'X' && xMoveCount > 0 && xMoveCount % 4 === 0) {
+                    // Get X's oldest move
+                    oldestMove = xMoveHistory.shift(); 
+                } 
+                // Check if O just made their 4th, 8th, etc. move
+                else if (currentPlayer === 'O' && oMoveCount > 0 && oMoveCount % 4 === 0) {
+                    // Get O's oldest move
+                    oldestMove = oMoveHistory.shift();
+                }
+
+                // If we found an oldestMove to remove...
+                if (oldestMove) {
+                    // Update the internal board state
+                    boardState[oldestMove.index] = '';
+                    
+                    // Update the UI
+                    oldestMove.cell.textContent = '';
+                        oldestMove.cell.classList.remove('X', 'O');
+                        
+                        // Add a visual flash to indicate removal
+                        oldestMove.cell.classList.add('fade-flash');
+                    setTimeout(() => {
+                        oldestMove.cell.classList.remove('fade-flash');
+                    }, 600);
+                }
+            }
+
+            /**
+             * Checks for a win or a draw.
+             * @returns {boolean} - True if the game ended, false otherwise.
+             */
+            function checkGameEnd() {
+                let roundWon = false;
+                let winningCells = [];
+
+                for (let i = 0; i < winConditions.length; i++) {
+                    const winCondition = winConditions[i];
+                    const a = boardState[winCondition[0]];
+                    const b = boardState[winCondition[1]];
+                    const c = boardState[winCondition[2]];
+
+                    if (a === '' || b === '' || c === '') {
+                        continue; // This line isn't a win
+                    }
+                    if (a === b && b === c) {
+                        roundWon = true;
+                        winningCells = winCondition;
+                        break;
+                    }
+                }
+
+                if (roundWon) {
+                    gameActive = false;
+                    statusDisplay.textContent = `Player ${currentPlayer} has won!`;
+                    statusDisplay.style.color = (currentPlayer === 'X') ? '#3498db' : '#e74c3c';
+                    
+                    // Increment score
+                    if (currentPlayer === 'X') {
+                        xWins++;
+                    } else {
+                        oWins++;
+                    }
+                    updateScoreboard();
+
+                    // Highlight winning cells
+                    winningCells.forEach(index => {
+                        cells[index].classList.add('win');
+                    });
+                    return true;
+                }
+
+                // Check for a draw (board is full, no winner)
+                // Note: With fading pieces, a "full board" draw is less common.
+                // A draw is now defined as no empty cells AND no winner.
+                const isDraw = !boardState.includes('');
+                if (isDraw) {
+                    gameActive = false;
+                    statusDisplay.textContent = 'Game is a Draw!';
+                    statusDisplay.style.color = '#7f8c8d';
+                    return true;
+                }
+
+                // Game is not over
+                return false;
+            }
+
+            /**
+             * Updates the scoreboard display in the HTML.
+             */
+            function updateScoreboard() {
+                xScoreDisplay.textContent = `X Wins: ${xWins}`;
+                oScoreDisplay.textContent = `O Wins: ${oWins}`;
+
+                // Add a small visual pulse to the updated score
+                if (currentPlayer === 'X' && gameActive === false) { // gameActive check ensures it's from a win
+                    xScoreDisplay.classList.add('score-update');
+                    setTimeout(() => xScoreDisplay.classList.remove('score-update'), 300);
+                } else if (currentPlayer === 'O' && gameActive === false) {
+                    oScoreDisplay.classList.add('score-update');
+                    setTimeout(() => oScoreDisplay.classList.remove('score-update'), 300);
+                }
+            }
+
+            /**
+             * Switches the active player.
+             */
+            function switchPlayer() {
+                currentPlayer = (currentPlayer === 'X') ? 'O' : 'X';
+                statusDisplay.textContent = `Player ${currentPlayer}'s Turn`;
+                statusDisplay.style.color = '#555'; // Reset color
+            }
+
+            /**
+             * Resets the game to its initial state.
+             */
+            function handleResetGame() {
+                gameActive = true;
+                currentPlayer = 'X';
+                boardState = ['', '', '', '', '', '', '', '', ''];
+                xMoveCount = 0;
+                oMoveCount = 0;
+                xMoveHistory.length = 0; // Clear X's history
+                oMoveHistory.length = 0; // Clear O's history
+                
+                statusDisplay.textContent = `Player ${currentPlayer}'s Turn`;
+                statusDisplay.style.color = '#555';
+                
+                cells.forEach(cell => {
+                    cell.textContent = '';
+                    cell.classList.remove('X', 'O', 'win', 'fade-flash');
+                });
+            }
+
+            // --- Event Listeners ---
+            cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+            resetButton.addEventListener('click', handleResetGame);
+
+            // Initial status message and score display
+            statusDisplay.textContent = `Player ${currentPlayer}'s Turn`;
+            updateScoreboard(); // Show initial score (0-0)
+        });
+    </script>
+
+</body>
+</html>
+
+
